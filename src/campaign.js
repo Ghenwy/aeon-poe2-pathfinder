@@ -18,7 +18,7 @@ const Campaign=(()=>{
     return zone;
   }
   const statuses={unknown:'Sin confirmar',pending:'Pendiente',done:'Completado',skip:'Omitido',locked:'Bloqueado',na:'No aplicable'};
-  const defaults=()=>({zone:'hunt',status:{},filter:Object.keys(types),mode:'explore',limit:3,target:'spirit'});
+  const defaults=()=>({zone:'hunt',status:{},filter:Object.keys(types),scope:'zone',sort:'priority',mode:'explore',limit:3,target:'spirit'});
   const outstanding=(s,g)=>!['done','skip','na'].includes(s.status[g.id]);
   function unmet(s,g){return g.requires.filter(id=>!['done','na'].includes(s.status[id])).map(id=>entries[id]);}
   // Pairs are connections between zones, not a measured map layout.
@@ -46,19 +46,20 @@ const Campaign=(()=>{
   }
   function suggest(s) {
     if(!atlas[s.zone]) return [];
-    const local=goals.filter(g=>g.zone===s.zone);
+    const local=goals.filter(g=>s.scope==='act' || g.zone===s.zone);
     const rank=g=>Object.keys(types).indexOf(g.type);
     const preferred=local.filter(g=>s.filter.includes(g.type)).sort((a,b)=>rank(a)-rank(b));
-    if(s.zone==='hunt' && s.filter.includes('spirit'))preferred.unshift(entries.spirit);
-    if(s.zone==='clear' && s.filter.includes('side'))preferred.push(entries.devourer);
-    if(s.zone==='wood' && s.filter.includes('story'))preferred.push(entries.obelisks);
+    if(s.scope!=='act' && s.zone==='hunt' && s.filter.includes('spirit'))preferred.unshift(entries.spirit);
+    if(s.scope!=='act' && s.zone==='clear' && s.filter.includes('side'))preferred.push(entries.devourer);
+    if(s.scope!=='act' && s.zone==='wood' && s.filter.includes('story'))preferred.push(entries.obelisks);
     const candidates=s.mode==='focus'?[entries[s.target]]:s.mode==='permanent'?critical:preferred;
     const unique=new Map();
     for(const g of candidates){
       if(!g || (!outstanding(s,g)&&!(s.mode==='focus'&&s.status[g.id]==='skip'))) continue;
-      const prerequisites=unmet(s,g);
+      if(s.status[g.id]==='locked' && s.mode!=='focus') continue;
+      const prerequisites=s.status[g.id]==='locked'?[]:unmet(s,g);
       for(const item of prerequisites.length?prerequisites:[g]){
-        if(s.status[item.id]==='locked'||(s.status[item.id]==='skip'&&s.mode!=='focus'))continue;
+        if(['locked','skip'].includes(s.status[item.id])&&s.mode!=='focus')continue;
         const route=path(s.zone,item.zone);
         if(!route.length)continue;
         let advice={task:item,route,goal:g};
@@ -72,10 +73,15 @@ const Campaign=(()=>{
             break;
           }
         }
+        // In focus mode the user can explicitly review a blocked step.
+        if(['locked','skip'].includes(s.status[advice.task.id]) && s.mode!=='focus')continue;
         if(!unique.has(advice.task.id))unique.set(advice.task.id,advice);
       }
     }
-    return [...unique.values()].slice(0,s.limit);
+    const rows=[...unique.values()];
+    // Stable ties retain editorial priority. Only measure the next actionable hop.
+    if(s.sort==='near')rows.sort((a,b)=>a.route.length-b.route.length);
+    return rows.slice(0,s.limit);
   }
   return {resolve,parse,replay,statuses,defaults,path,unmet,forward,warnings,suggest};
 })();

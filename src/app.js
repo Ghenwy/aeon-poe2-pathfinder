@@ -46,7 +46,7 @@ function fill(data){
   sync();
 }
 function toggle(){
-  if ($('leave').open) return;
+  if ($('leave').open || $('inspect').open) return;
   if ($('panel').open) return $('panel').close();
   fill(state);
   $('panel').showModal();

@@ -55,3 +55,89 @@ fieldset{border:1px solid var(--edge);border-radius:5px;margin:15px 0;min-width:
 #advice{display:flex;gap:14px;align-items:center;margin:10px 0}
 #needle{font:24px Georgia,serif;color:var(--gold);white-space:nowrap}
 #evidence{padding:5px 8px}
+
+/* Development status stays visible when the cover is collapsed. */
+.alpha{color:#efd19c;border:1px solid #826637;border-radius:3px;padding:4px 8px;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;background:#1e211d}
+header .alpha{margin-right:auto}
+#context{margin:5px 0;font-size:13px;overflow-wrap:anywhere}
+#menu fieldset{margin:10px 0 14px}
+#menu label{font-size:14px}
+#menu .choice{display:flex;gap:10px;align-items:center;width:100%;color:var(--muted)}
+#menu select,#menu #filters button,.actions button{font-size:13px;padding:6px 9px}
+#menu #filters button,.actions button{color:#e3c591}
+#distanceNote{display:block;margin-top:9px}
+#routeOrder{color:var(--muted);font-size:12px;margin-top:5px}
+#routeOrder:empty,.detailButton{display:none}
+#rose{width:100px;flex:none}
+#needle{font-size:19px;margin-right:4px}
+#landmarkGoal{font-size:15px;color:#f0ddbb}
+#adviceText{font-size:14px;margin:4px 0 8px}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step>div+div,.bar label,nav{min-width:0}
+.bar select{min-width:0}
+#target{min-width:0}
+#log input[type=file]{display:block;margin:8px 0}
+@media(max-width:600px){
+  header .alpha{margin-right:0;font-size:9px;letter-spacing:1px}
+  #rose{width:68px}
+  #advice{gap:10px;align-items:start}
+  .actions button{font-size:12px;padding:5px 7px}
+  #menu fieldset{padding:8px}
+  #menu fieldset label{margin:4px 0}
+  #menu #types{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  #menu #types label{font-size:13px;display:flex;align-items:start;gap:3px}
+  #menu .choice{flex-wrap:wrap;gap:5px}
+  #menu .settings{gap:6px}
+  #menu .settings label{min-width:0}
+  #menu .settings select{display:block}
+  #menu .foot{position:sticky;bottom:-16px;background:#101c1d;padding:10px 0;border-top:1px solid var(--edge)}
+  #menu{scroll-padding-bottom:60px}
+}
+@media(max-width:380px){
+  #advice{display:block}
+  #rose{float:left;margin:0 12px 6px 0}
+  .actions{clear:both}
+  #menu #types{grid-template-columns:1fr}
+  .bar #options{padding:9px 7px}
+  .bar select{max-width:53vw}
+}
+.compact header,.compact main{width:min(540px,96%)}
+.compact header{padding:6px 0}
+.compact .bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:6px;padding:0 0 7px}
+.compact .bar label{display:grid;gap:3px;font-size:11px}
+.compact .bar select{margin:0;max-width:100%;width:100%}
+.compact #options,.compact .bar select{font-size:13px;padding:6px 4px}
+.compact #options{align-self:end}
+.compact #options kbd{margin:0;padding:0;border:0}
+.compact #new,.compact #landmarks .hint,.compact #zoneInfo,.compact .step p:not(.visible){display:none}
+.compact .detailButton{display:inline-block}
+.compact section{padding:12px}
+.compact #source{font-size:11px}
+.compact #title{font-size:23px;margin:2px 0 10px}
+.compact .rule{padding-top:9px;margin-top:10px;gap:4px}
+.compact h3{font-size:18px}
+.compact .step{padding:10px 0;grid-template-columns:23px minmax(0,1fr);gap:9px}
+.compact .num{line-height:21px;font-size:13px}
+.compact .step b{font-size:14px}
+.compact .step small{font-size:12px}
+.compact .step .row{gap:6px;justify-content:flex-start;margin-top:5px}
+.compact .step button{font-size:12px}
+.compact #landmarks{padding:7px 9px}
+.compact #landmarks label{font-size:12px}
+.compact #advice{margin:7px 0 2px}
+.compact #adviceText{font-size:13px}
+.compact #rose{width:70px}
+.compact #evidence{font-size:13px;padding:4px 6px}
+.compact details{padding:10px 12px}
+@media(max-width:470px){
+  .compact #options{font-size:0}
+  .compact #options kbd{font-size:14px;padding:0 6px}
+}
+#field input,#field select,#localReport{color:var(--text);background:#0d1718;border:1px solid #495b58;border-radius:4px;padding:7px 10px}
+#field input{max-width:130px}
+#field label{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+#field .actions{align-items:end}
+#trialClue{color:var(--gold)}
+#trialStats{margin:12px 0}
+#localReport{width:100%;display:block;margin-top:12px}
+#reviewTrials{font-size:13px}

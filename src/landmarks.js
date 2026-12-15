@@ -40,12 +40,28 @@ const Landmarks=(()=>{
       ]
     }
   };
+  // Each clue only refers to the exit or landmark it describes.
+  const destinations={
+    wood:['red','tree','tangle'],tangle:['cemetery','cemetery'],
+    hunt:['crow','farms','frey'],farms:['village','village'],walls:['manor','manor']
+  };
+  const bearings=['N','NE','E','SE','S','SO','O','NO'];
   function recommend(zone,index){
     const item=cues[zone]?.choices[index];
     if(!item || !Number.isInteger(index))return null;
     const [cue,direction,detail]=item;
-    return {cue,direction,detail};
+    return {cue,direction,detail,destination:destinations[zone][index]};
   }
-  return {cues,recommend};
+  function guidance(zone,index,{discarded=false,route=null}={}){
+    const item=recommend(zone,index);
+    if(!item)return null;
+    if(discarded)return {...item,direction:null,state:'discarded'};
+    // A focused route targets its first actual hop, even when the goal is far away.
+    if(item.direction && route && (route[0]!==zone || route[1]!==item.destination)){
+      return {...item,direction:null,state:'different'};
+    }
+    return {...item,state:item.direction?'bearing':'landmark'};
+  }
+  return {cues,bearings,recommend,guidance};
 })();
 if(typeof module!=='undefined')module.exports=Landmarks;

@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'">
-<title>AEON POE2 PathFinder · Guía del acto 1</title>
-<meta name="description" content="Sigue los desvíos del acto 1 de Path of Exile 2, encuentra los +30 de espíritu de Villafrey y revisa los cinco permanentes.">
+<title>AEON POE2 PathFinder · Demo en desarrollo · Acto I</title>
+<meta name="description" content="Demo en desarrollo. Sigue los desvíos del acto 1 de Path of Exile 2, encuentra los +30 de espíritu de Villafrey y revisa los cinco permanentes.">
 <link rel="stylesheet" href="src/guide.css">
 </head>
 <body>
 <header>
   <a class="brand" href="./index.html"><span aria-hidden="true">✧</span> AEON <em> / </em> POE2</a>
-  <nav><a href="lab.html">Laboratorio de rutas</a><a class="web" href="https://github.com/Ghenwy/aeon-poe2-pathfinder">GitHub ↗</a><button id="compact">Compactar</button></nav>
+  <span class="alpha">Alfa · En desarrollo</span>
+  <nav><a href="lab.html">Laboratorio de rutas</a><a class="web" href="https://github.com/Ghenwy/aeon-poe2-pathfinder">GitHub ↗</a><button id="compact" aria-pressed="false">Compactar</button></nav>
 </header>
 <main>
   <div class="hero">
@@ -34,10 +35,31 @@
       <div id="landmarks" hidden>
         <label id="question" for="evidence"></label>
         <select id="evidence"></select>
-        <div id="advice" hidden><span id="needle"></span><span id="adviceText"></span></div>
-        <small>Pista orientativa del mapa. Se borra al cambiar de zona.</small>
+        <div id="advice" hidden>
+          <svg id="rose" viewBox="0 0 120 120" aria-hidden="true" hidden>
+            <circle cx="60" cy="60" r="47" fill="#0a1617" stroke="#b69863"/>
+            <circle cx="60" cy="60" r="42" fill="none" stroke="#927446" stroke-width="4" stroke-dasharray="1 4.498"/>
+            <path d="M60 18 66 50 88 32 70 54 102 60 70 66 88 88 66 70 60 102 54 70 32 88 50 66 18 60 50 54 32 32 54 50Z" fill="#263d3d" stroke="#43615a"/>
+            <g fill="#e8d0a3" font-size="12" font-family="Georgia,serif" text-anchor="middle">
+              <text x="60" y="10">N</text><text x="114" y="64">E</text><text x="60" y="119">S</text><text x="6" y="64">O</text>
+            </g>
+            <g id="pointer">
+              <path d="M60 98 52 60 68 60Z" fill="#689586"/>
+              <path d="M60 15 49 65 60 58 71 65Z" fill="#efbd6b" stroke="#ffe5a7"/>
+              <path d="M60 15 60 58 49 65Z" fill="#fff1c4"/>
+              <circle cx="60" cy="60" r="4" fill="#10191a" stroke="#ffda92" stroke-width="2"/>
+            </g>
+          </svg>
+          <div aria-live="polite">
+            <strong id="needle"></strong> <b id="landmarkGoal"></b>
+            <p id="adviceText"></p>
+            <div class="actions"><button id="rejectCue">No coincide</button><button id="resetCue">Nueva instancia</button></div>
+          </div>
+        </div>
+        <small class="hint">Pista orientativa. Se borra al cambiar de zona.</small>
       </div>
       <div class="row rule"><h3 id="heading"></h3><small id="count"></small></div>
+      <div id="routeOrder"></div>
       <div id="routes" aria-live="polite"></div>
       <div class="row foot"><button id="forward">Siguiente mapa →</button><button id="allTasks">Objetivos de la zona</button></div>
     </section>
@@ -49,6 +71,23 @@
     </aside>
   </div>
   <details id="journal"><summary>Cuaderno de zona · Cambiar estados y corregir marcas</summary><div id="tasks"></div></details>
+  <details id="field" hidden>
+    <summary>Pruebas de campo · Anotar una pista</summary>
+    <p>Guarda una observación por visita cuando hayas comprobado el resultado. Solo se guarda en este dispositivo, sin personaje ni registro de juego. No cambia las rutas.</p>
+    <form id="fieldForm">
+      <p id="trialClue"></p>
+      <div class="actions">
+        <label>Parche <input id="patch" type="text" autocomplete="off" maxlength="11" required placeholder="Ej. 1.0.1b"></label>
+        <label>Resultado <select id="outcome" required></select></label>
+        <button class="gold" id="addTrial">Guardar prueba</button>
+        <button id="undoTrial" type="button">Deshacer</button>
+        <button id="newVisit" type="button" hidden>Nueva instancia</button>
+      </div>
+    </form>
+    <p id="trialStats" role="status"></p>
+    <button id="reviewTrials" type="button">Ver datos locales</button>
+    <textarea id="localReport" aria-label="Observaciones guardadas en este dispositivo" rows="6" readonly hidden></textarea>
+  </details>
   <details id="log"><summary>Detectar zona desde Client.txt · Opcional</summary>
     <p>Elige el registro local del juego. Solo usamos el nombre de escena. La lectura no completa objetivos, no sube datos y no guarda líneas de chat.</p>
     <div class="web">
@@ -63,22 +102,29 @@
     </div>
     <p id="logState" role="status">Desconectado</p>
   </details>
-  <footer>Guía comunitaria · 0.1.0-alpha.2 · Datos de campaña, sin coordenadas de tu partida.<br>El progreso se guarda en este dispositivo. Proyecto independiente de Grinding Gear Games.</footer>
+  <footer><a class="web" href="lab.html#variants">Laboratorio · Comparar ocho variantes de un mapa ficticio ↗</a><br>Guía comunitaria · 0.1.0-alpha.3 · Datos de campaña, sin coordenadas de tu partida.<br>El progreso se guarda en este dispositivo. Proyecto independiente de Grinding Gear Games.</footer>
 </main>
 <dialog id="menu">
 <form id="form">
   <div class="row"><h2>Navegación</h2><button type="button" id="close" aria-label="Cerrar">✕</button></div>
-  <fieldset><legend>Prioridad</legend>
+  <p id="context"></p>
+  <fieldset><legend>Modo</legend>
     <label><input type="radio" name="mode" value="explore"> Explorador</label>
     <label><input type="radio" name="mode" value="permanent"> Permanentes</label>
     <label><input type="radio" name="mode" value="focus"> Destino concreto</label>
     <label><input type="radio" name="mode" value="exit"> Siguiente mapa</label>
     <select id="target" aria-label="Objetivo"></select>
   </fieldset>
-  <fieldset id="filters"><legend>Mostrar en explorador</legend><div id="types"></div>
+  <fieldset id="filters"><legend>Explorador</legend>
+    <label class="choice">Buscar en <select id="scope"><option value="zone">Zona y desvíos</option><option value="act">Todo el acto I</option></select></label>
+    <div id="types"></div>
     <button type="button" id="all">Todo</button> <button type="button" id="none">Nada</button>
   </fieldset>
-  <div class="row"><label>Destinos <select id="limit"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+  <div class="row settings"><label>Orden <select id="sort"><option value="priority">Espíritu primero</option><option value="near">Menos cambios de zona</option></select></label>
+  <label>Destinos <select id="limit"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+  </div>
+  <small id="distanceNote">La cercanía cuenta cambios de zona hasta el primer paso. Dentro de la misma zona se mantiene la prioridad.</small>
+  <div class="row foot"><button type="button" id="resetFilters">Restablecer</button>
   <button class="gold" id="apply">Aplicar</button></div>
 </form>
 </dialog>
@@ -89,5 +135,5 @@
 <input id="alias" required maxlength="40" placeholder="Alias y liga" aria-label="Alias y liga">
 <div class="row foot"><button type="button" id="abort">Cancelar</button><button class="gold">Crear perfil</button></div>
 </form></dialog>
-<script src="src/act1.js"></script><script src="src/campaign.js"></script><script src="src/landmarks.js"></script><script src="src/guide.js"></script>
+<script src="src/act1.js"></script><script src="src/campaign.js"></script><script src="src/landmarks.js"></script><script src="src/field.js"></script><script src="src/field-panel.js"></script><script src="src/guide.js"></script>
 </body></html>

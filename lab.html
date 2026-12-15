@@ -2,7 +2,7 @@
 <html lang="es">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
-<title>AEON POE2 PathFinder · Laboratorio</title>
+<title>AEON POE2 PathFinder · Laboratorio en desarrollo</title>
 <style>
 *{box-sizing:border-box}body{background:radial-gradient(ellipse at top left,#153032,transparent 70%),#090f14;color:#e9f0e9;font:15px/1.5 system-ui;margin:0}main{max-width:1210px;margin:auto;padding:4vw 3vw}header,.between,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1,h2,p{margin:0}h1,h2{font:normal clamp(26px,3.4vw,46px) Georgia,serif}h2{font-size:26px}
@@ -19,6 +19,26 @@ aside h2{margin:6px 0 12px}#notice{margin-top:20px;color:#e4c48e;font-size:14px}
 footer{color:#9bb2b1;font-size:13px}dialog{max-width:min(550px,95vw);color:inherit;background:#122429f7;max-height:92vh}
 dialog::backdrop{background:#03080bbb;backdrop-filter:blur(4px)}fieldset{border:1px solid #3a5256;margin:15px 0;border-radius:8px}legend{color:#ebce95}label{display:inline-block;margin:5px}input{accent-color:#e4c48e}#filters label{width:45%}#filters button{font-size:13px;padding:4px 10px}
 @media(max-width:850px){.layout{grid-template-columns:1fr}main{padding:20px 12px}section,aside{padding:14px}#filters label{width:95%}}
+
+#variants{margin-top:16px;scroll-margin-top:10px}
+#variants p{color:#aec2bf;max-width:68ch;margin:8px 0;font-size:14px}
+#variants label{margin:6px 12px 6px 0;display:inline-grid;gap:4px}
+#variants select,#variants button,#inspect button{font-size:14px;padding:7px 10px}
+#variants .verdict{border-left:2px solid #cfab6c;background:#0c171b;padding:12px 16px;margin:14px 0}
+#verdict{color:#ffda95;font-family:Georgia,serif;font-size:22px}
+#variants .verdict p{margin:2px 0}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(214px,100%),1fr));gap:10px}
+#cards button{display:grid;justify-items:center;background:#0e1b20;color:#ebce95}
+#variants svg{max-width:260px;margin:0}
+#inspect{width:min(540px,94vw);padding:16px}
+#inspect .between{gap:6px}
+#diagram{overflow:auto;max-height:58vh;margin:12px 0;background:#0a1519}
+#diagram svg{margin:0}
+#diagram.zoom svg{width:155%;max-width:none}
+#inspectTitle{font-size:21px}
+#inspectHint{display:block;margin-top:10px}
+#variants :focus-visible,#inspect :focus-visible{outline:2px solid #9ae3cb;outline-offset:3px}
+@media(max-width:540px){#variants{padding:14px}#variants label{display:grid}#inspect button{font-size:12px}}
 </style>
 <main>
 <header>
@@ -26,7 +46,7 @@ dialog::backdrop{background:#03080bbb;backdrop-filter:blur(4px)}fieldset{border:
 <div class="between"><select id="player" aria-label="Personaje"><option>Bruja</option><option>Duelista</option></select>
 <button id="open" class="gold">F8 · Navegación</button></div></header>
 <div class="layout">
-<section><div class="between"><h2>Valle del eco</h2><span class="label">Zona ficticia</span></div>
+<section><div class="between"><h2>Valle del eco</h2><span class="label">Alfa en desarrollo · Zona ficticia</span></div>
 <svg id="map" viewBox="0 0 730 455" aria-label="Mapa de prueba interactivo"></svg>
 <div class="between"><label>Posición <select id="position"></select></label><small>Selecciona un punto para simular el avance.</small></div></section>
 <aside><div id="badge" class="label"></div><h2 id="modeName"></h2>
@@ -36,8 +56,24 @@ dialog::backdrop{background:#03080bbb;backdrop-filter:blur(4px)}fieldset{border:
 </aside></div>
 <section><div class="between"><b id="progress"></b><button id="reset">Reiniciar personaje</button></div>
 <div id="done"></div><small id="storage">Progreso manual guardado solo en este navegador.</small></section>
-<footer><span>0.1.0-alpha.2 · Sin conexión a PoE 2 · Datos simulados</span><span>El trazo dorado indica la primera ruta.</span></footer>
+<section id="variants" aria-labelledby="fordTitle">
+<div class="between"><span class="label">Cartografía · Ejercicio ficticio</span><button id="clearClues">Reiniciar pistas</button></div>
+<h2 id="fordTitle">El vado de los espejos</h2>
+<p>Estás en la entrada. Prueba a situar el puente al sur. Quedan dos caminos posibles. Añade el río al este para ver qué rumbo comparten las pistas.</p>
+<label>Puente <select id="bridge"></select></label>
+<label>Río <select id="river"></select></label>
+<div class="verdict" aria-live="polite"><div id="verdict"></div><p id="explain"></p></div>
+<small>Abre un plano para ampliarlo, girarlo o reflejarlo. El trazo dorado va de la entrada a la salida pasando por el río.</small>
+<div id="cards"></div>
+</section>
+<footer><span>0.1.0-alpha.3 · Sin conexión a PoE 2 · Datos simulados</span><span>El trazo dorado indica la primera ruta.</span></footer>
 </main>
+<dialog id="inspect" aria-labelledby="inspectTitle">
+<div class="between"><h2 id="inspectTitle"></h2><button id="closeMap">Cerrar</button></div>
+<div id="diagram" tabindex="0" aria-label="Plano ampliable"></div>
+<div class="between"><button id="turnMap">Girar 90°</button><button id="mirrorMap">Reflejar</button><button id="zoomMap">Ampliar</button></div>
+<small id="inspectHint"></small>
+</dialog>
 <dialog id="panel"><form id="config">
 <div class="between"><h2>Centro de navegación</h2><button type="button" id="cancel">Cerrar</button></div>
 <fieldset><legend>Destino</legend><div id="modes"></div><select id="target" aria-label="Objetivo concreto"></select></fieldset>
@@ -51,4 +87,5 @@ dialog::backdrop{background:#03080bbb;backdrop-filter:blur(4px)}fieldset{border:
 <dialog id="leave"><h2>Exploración incompleta</h2><p id="missing"></p><br><div class="between">
 <button id="back">Seguir explorando</button><button id="proceed" class="gold">Ir a la salida igualmente</button></div></dialog>
 <script src="src/engine.js"></script><script src="src/fixture.js"></script><script src="src/app.js"></script>
+<script src="src/patterns.js"></script><script src="src/ford.js"></script>
 </html>
