@@ -44,6 +44,9 @@ function update(fields){
 }
 function setStatus(id,value){
   current().status[id]=value;
+  if(current().mode==='focus' && current().target===id && ['done','na','skip'].includes(value)){
+    current().mode='explore';
+  }
   save();render();
 }
 // A visible cue belongs to a visit, never to a character or saved profile.
@@ -67,13 +70,13 @@ function showClues(zone){
   preview();
 }
 $('evidence').onchange=preview;
-function visit(id){
+function visit(id,keepRoute=false){
   cueZone=null;
   unavailable=false;
   if(follow)stop();
   $('source').textContent='Selección manual';
   $('journal').open=false;
-  update({zone:id,mode:'explore'});
+  update({zone:id,mode:keepRoute?current().mode:'explore'});
 }
 function showStatus(g){
   const menu=element('select');
@@ -100,6 +103,7 @@ function render(){
   }));
   $('count').textContent=tasks.filter(g=>s.status[g.id]==='done').length+' / '+tasks.length+' en esta zona';
   $('heading').textContent={explore:'Ruta recomendada',permanent:'Permanentes pendientes',focus:'Destino elegido'}[s.mode];
+  if(s.mode==='focus') $('heading').textContent='Destino · '+Act1.entries[s.target].title;
   const rows=unavailable?[]:suggest(s);
   $('routes').replaceChildren();
   for(const [i,{task,route,goal,gate}] of rows.entries()){
@@ -110,7 +114,7 @@ function render(){
     if(task!==goal)body.append(element('small',(gate?'Comprueba el paso antes de ir a ':'Para obtener ')+(goal.reward||goal.title)));
     body.append(element('p',task.detail));
     const actions=element('div',null,'row');
-    if(route.length>1)actions.append(button('Ver '+atlas[route[1]].es,()=>visit(route[1])));
+    if(route.length>1)actions.append(button('Ver '+atlas[route[1]].es,()=>visit(route[1],true)));
     else if(s.status[task.id]==='locked'||s.status[task.id]==='skip')actions.append(button('Revisar estado',openJournal));
     else actions.append(button(task.reward?'Confirmar mejora':'Marcar hecho',()=>setStatus(task.id,'done')));
     if(task.reward)actions.append(element('small',task.reward));
