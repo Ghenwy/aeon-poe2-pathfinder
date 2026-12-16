@@ -44,6 +44,33 @@ dialog::backdrop{background:#010505af;backdrop-filter:blur(4px)}
 fieldset{border:1px solid var(--edge);border-radius:5px;margin:15px 0;min-width:0}fieldset label{display:inline-block;width:48%;margin:6px 0}fieldset:disabled{opacity:.45}
 #target{width:100%;margin-top:8px}#alert{color:#f2c68b}footer{text-align:center;margin:25px auto}
 #native label{margin:8px;display:inline-block}
+#playControls{background:#122523;border:1px solid #405852;border-radius:6px;margin-bottom:9px;padding:7px 10px}
+#playControls .row{gap:5px}
+#playControls label{display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer}
+#pin,#hotkey{width:16px;height:16px;margin:0}
+#autoZone,#playHud{font-size:13px;padding:5px 8px}
+#playHud{border-color:var(--gold);color:var(--gold);font-weight:600}
+#playHud::before{content:"◈";margin-right:5px}
+.playStatus{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid #ffffff20}
+#autoZone{color:var(--mint);max-width:48%;line-height:1.2}
+#oneRow{margin-top:6px;gap:8px;justify-content:flex-start}
+#oneRow small{font-size:12px;line-height:1.2;flex:1}
+#openOne{font-weight:650;font-size:14px;padding:5px 13px}
+#oneConsent{max-width:440px;font-size:14px;line-height:1.32;padding:16px}
+#oneConsent h2{margin:0 0 4px;font-size:22px}
+#oneConsent p{margin:10px 0}
+#oneConsent #oneContext{margin-top:0;color:var(--mint)}
+#oneConsent .oneKeys{color:var(--text);line-height:1.6}
+#oneConsent kbd{font:700 13px "Segoe UI",sans-serif;color:var(--gold);display:inline-block;width:28px}
+#oneConsent #returnRow{font-size:14px;background:#1a2c2d;border:1px solid var(--edge);border-radius:5px;padding:7px;gap:7px}
+#oneConsent .row{gap:6px}
+#oneConsent button{font-size:13px;padding:8px 11px}
+@media(max-width:400px){#oneConsent{padding:12px}#oneConsent p{margin:8px 0}}
+@media(min-width:660px){#oneRow{margin:0}#oneRow small{display:none}}
+#liveState{display:block;color:var(--mint);line-height:1.35}
+.compact #liveState{font-size:12px}
+@media(min-width:660px){#playControls{display:flex;align-items:center;flex-wrap:wrap;gap:12px}#playControls .row{gap:14px}.playStatus{flex:1;min-width:250px;gap:12px;padding:0 0 0 14px;margin:0;border-left:1px solid #ffffff20;border-top:0}}
+@media(max-width:400px){#playControls{padding:6px}#autoZone,#playHud,#playControls label{font-size:12px}#autoZone,#playHud{padding:5px}}
 .compact .hero,.compact aside,.compact footer,.compact nav a,.compact .brand,.compact #clue,.compact #journal{display:none}
 .compact .columns{display:block}.compact .bar{padding-top:0}
 [hidden]{display:none!important}
@@ -141,3 +168,63 @@ header .alpha{margin-right:auto}
 #trialStats{margin:12px 0}
 #localReport{width:100%;display:block;margin-top:12px}
 #reviewTrials{font-size:13px}
+#openAtlas{font-size:13px;color:var(--gold);border-color:#95764c;padding:5px 9px}
+.compact nav{gap:6px}
+#navigator{padding:16px;overflow-wrap:anywhere;font-size:14px}
+#navigator button,#navigator select{font-size:13px;padding:6px 8px}
+.atlasSelect{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;margin:12px 0}
+.atlasSelect select{width:100%;min-width:0}
+#atlasResult:not([hidden]){display:flex;align-items:center;gap:12px;border-left:3px solid var(--gold);background:#091516;padding:10px;margin:9px 0}
+#atlasResult[data-state=trial]{border-color:var(--mint)}
+#atlasResult[data-state=conflict]{border-color:#e48e70}
+#tabCompass{--tone:var(--gold);border:1px solid #49554c;border-radius:7px;background:#0b1415;margin:10px 0;padding:11px 12px}
+#tabCompass .kicker{letter-spacing:1.2px;font-size:10px}
+#tabCompass[data-state="route"],#tabCompass[data-state="here"]{--tone:var(--mint)}
+#tabAge{font-size:11px;font-variant-numeric:tabular-nums}
+.tabLead{display:flex;align-items:center;gap:12px;padding:12px 0}
+#tabArrow{display:grid;place-items:center;flex:none;width:68px;height:68px;border:1px solid var(--tone);border-radius:50%;font:56px/1 "Segoe UI Symbol",sans-serif;color:var(--tone);background:radial-gradient(#253837,#0a1617)}
+#tabCompass:is([data-state="probe"],[data-state="explore"]) #tabArrow{border-style:dashed}
+#tabCompass:not([hidden]):not([data-manual]) ~ #gameCompass{display:none}
+#tabCompass[data-manual] #tabResult,#tabCompass[data-manual] .row,#tabManual:not([hidden])~small{display:none}
+#tabCompass[data-manual] #tabManual{border-color:var(--gold);color:var(--gold)}
+#tabCompass .tabLead>div{min-width:0;overflow-wrap:anywhere}
+#tabTarget{font-size:17px;line-height:1.18}
+#tabMessage{display:block;color:var(--tone);margin-top:3px}
+#tabExtras>div{display:grid;grid-template-columns:26px 1fr;align-items:center;padding:7px 0;border-top:1px solid var(--edge);font-size:14px}
+#tabExtras b{grid-row:span 2;font-size:20px;color:var(--gold)}
+#tabExtras small{font-size:12px}
+#tabCompass .actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:3px}
+#tabCompass button{font-size:13px;padding:6px 10px}
+#tabCompass #tabOpen{color:#211b14}
+#tabCompass[data-state="here"] .tabLead::before{content:"◎";font:48px/1 "Segoe UI Symbol",sans-serif;color:var(--mint)}
+#tabCompass .actions small{font-size:11px}
+#gameCompass{display:flex;align-items:center;gap:12px;padding:10px;margin-bottom:10px;background:#081516;border-left:2px solid var(--gold)}
+#gameCompass b,#gameCompass small{display:block;line-height:1.35}
+#bearingGoal{color:var(--gold);margin-bottom:4px}
+#bearingQuestion{font-size:14px}
+#bearingAge{font-variant-numeric:tabular-nums;margin-top:3px}
+#gameCompass .actions{gap:4px;margin-top:6px;flex-wrap:wrap}
+#gameCompass button{font-size:12px;padding:5px 7px}
+#bearingPad{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,30px);gap:3px;flex-shrink:0}
+#gameCompass #bearingPad button{padding:0;font:600 11px system-ui;border-radius:50%;color:#e8d4a9}
+#bearingPad span{grid-area:2/2;place-self:center;font-size:23px;color:var(--mint)}
+#gameArrow{flex:none;display:grid;place-items:center;width:82px;height:82px;border:1px solid #aa8c59;border-radius:50%;color:var(--mint);background:radial-gradient(#214140,#0b191a);font:64px/1 "Segoe UI Symbol",sans-serif}
+#gameCompass #passOpen{color:#211b14;font-weight:700}
+#atlasArrow{font-size:38px;color:var(--mint);line-height:1}
+#atlasText{margin:3px 0 0;color:#d2dfdb}
+#atlasInputs label{display:flex;gap:7px;align-items:center;justify-content:flex-start;padding:7px 0}
+#atlasInputs select{flex-shrink:0;max-width:49%}
+@media(max-width:375px){
+  #navigator{padding:11px;width:97%}
+  #navigator select{font-size:12px;padding:6px 3px}
+  .atlasSelect{gap:4px}
+}
+#atlasInputs input{margin:0;width:16px;height:16px;flex-shrink:0}
+#atlasInputs label:last-child{color:var(--gold);border-top:1px solid var(--edge);margin-top:5px}
+#atlasSource{display:block;margin-top:10px;font-size:12px}
+#cemeteryExample,#atlasLinks{padding:8px 10px;margin:4px 0 10px}
+#atlasDestination{display:block;width:100%;margin-top:5px}
+#atlasSteps{color:var(--mint);margin:7px 0}
+#atlasCard:has(#atlasLinks[open]) :is(#atlasGoal,#atlasResult,#atlasInputs,#atlasProject,#cemeteryExample){display:none}
+#cemeteryExample svg{display:block;width:100%;max-width:300px;margin:auto;font:13px system-ui}
+@media(max-width:365px){.compact header{gap:4px}.compact header .alpha{letter-spacing:0;padding:4px}}

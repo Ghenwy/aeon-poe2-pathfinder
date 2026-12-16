@@ -5,7 +5,7 @@ const {statuses,defaults,forward,warnings,suggest}=Campaign;
 const invoke=window.__TAURI__?.core?.invoke;
 const storageKey='aeon-campaign-act1-v1';
 let profiles=[{name:'Bruja',...defaults()},{name:'Duelista',...defaults()}];
-let active=0, unavailable=false;
+let active=0, unavailable=false, detected=null;
 let follow=false, epoch=0, timer, globalKey=false;
 const current=()=>profiles[active];
 const message=text=>{$('alert').textContent=text;$('alert').hidden=!text;};
@@ -20,10 +20,12 @@ function button(label,action){
   node.type='button';node.onclick=action;
   return node;
 }
+let storedProgress, readable=true;
 function load(){
   try{
-    const data=JSON.parse(localStorage.getItem(storageKey));
-    if(!data)return;
+    storedProgress=localStorage.getItem(storageKey);
+    if(storedProgress===null)return;
+    const data=JSON.parse(storedProgress);
     const valid=p=>p && typeof p.name==='string' && zones.some(z=>z.id===p.zone)
       && Array.isArray(p.filter) && p.filter.every(k=>Object.hasOwn(types,k))
       && [1,2,3,5].includes(p.limit) && ['explore','permanent','focus'].includes(p.mode)
@@ -33,10 +35,22 @@ function load(){
     // Upgrade alpha.2 preferences without resetting journal entries.
     profiles=data.profiles.map(p=>({...p,scope:p.scope==='act'?'act':'zone',sort:p.sort==='near'?'near':'priority'}));
     if(Number.isInteger(data.active)&&profiles[data.active])active=data.active;
-  }catch{message('No se pudo recuperar el progreso local. Comprueba el almacenamiento del navegador.');}
+  }catch{
+    readable=false;
+    message('No se pudo recuperar el progreso local. Se conserva la copia anterior. Los cambios solo durarán esta sesión.');
+  }
 }
 function save(){
-  try{localStorage.setItem(storageKey,JSON.stringify({profiles,active}));}
+  if(!readable)return;
+  try{
+    if(localStorage.getItem(storageKey)!==storedProgress){
+      message('El progreso ha cambiado en otra ventana. Estos cambios no se han guardado. Recarga para ver la última copia.');
+      return;
+    }
+    const encoded=JSON.stringify({profiles,active});
+    localStorage.setItem(storageKey,encoded);
+    storedProgress=encoded;
+  }
   catch{message('Sin almacenamiento local. El progreso solo durará esta sesión.');}
 }
 function update(fields){
@@ -93,6 +107,7 @@ function showClues(zone){
     cueZone=zone;
     rejected.clear();
     fieldPanel.reset();
+    delete $('advice').dataset.at;
     $('evidence').replaceChildren(new Option('Selecciona una pista…','-1'));
     if(data){
       $('question').textContent=data.question;
@@ -101,7 +116,10 @@ function showClues(zone){
   }
   preview();
 }
-$('evidence').onchange=preview;
+$('evidence').onchange=()=>{
+  $('advice').dataset.at=String(Date.now());
+  preview();
+};
 $('rejectCue').onclick=()=>{
   const index=Number($('evidence').value);
   if(rejected.has(index))rejected.delete(index);
@@ -114,6 +132,7 @@ $('resetCue').onclick=()=>{
   $('evidence').focus();
 };
 function manualSource(){
+  detected=null;
   if(follow)stop();
   else {
     epoch++;
@@ -136,11 +155,15 @@ function showStatus(g){
   menu.onchange=()=>setStatus(g.id,menu.value);
   return menu;
 }
+const gameCompass=createGameCompass();
+const tabCompass=typeof createTabCompass==='function'?createTabCompass(gameCompass):null;
 function render(){
   const s=current(),zone=atlas[s.zone];
   $('profile').replaceChildren(...profiles.map((p,i)=>new Option(p.name,String(i))));
   $('profile').value=String(active);
+  $('zone').querySelector('[data-detected]')?.remove();
   $('zone').value=s.zone;
+  const newVisit=cueZone===null;
   showClues(unavailable?null:s.zone);
   $('zoneInfo').textContent='Acto I  /  '+zone.en;
   $('title').textContent=zone.es;
@@ -155,6 +178,11 @@ function render(){
   $('heading').textContent={explore:'Ruta recomendada',permanent:'Permanentes pendientes',focus:'Destino elegido'}[s.mode];
   if(s.mode==='focus') $('heading').textContent='Destino · '+Act1.entries[s.target].title;
   const rows=unavailable?[]:suggest(s);
+  tabCompass?.visit(detected?.id||(unavailable?null:s.zone),rows,s.mode==='explore'&&s.filter.length>0);
+  const localCard=PatternCatalog.find(c=>c.id===s.zone&&c.act===1&&!c.disabled);
+  const relevant=s.zone==='mausoleum'?rows.some(r=>r.task.id==='draven'):
+    s.zone==='farms'&&(s.mode==='explore'||rows[0]?.route[1]==='village');
+  gameCompass.visit(detected||(!unavailable&&relevant?localCard:null),newVisit);
   const scope=s.scope==='act'?'Todo el acto I':'Zona y desvíos';
   $('routeOrder').textContent=unavailable||s.mode==='focus'?'':(s.mode==='explore'?scope+' · ':'')+
     (s.sort==='near'?'Menos cambios de zona':'Espíritu primero');
@@ -196,15 +224,27 @@ function render(){
     $('count').textContent='';
     $('tasks').replaceChildren();
   }
+  if(detected){
+    const option=new Option(detected.name,'');
+    option.dataset.detected='true';
+    option.disabled=true;
+    $('zone').prepend(option);
+    $('zone').selectedIndex=0;
+    $('title').textContent=detected.name;
+    $('zoneInfo').textContent='Acto '+detected.act+' / '+detected.en;
+    $('clue').textContent='';
+    $('heading').textContent=detected.goal;
+  }
   $('forward').disabled=unavailable;
   $('apply').disabled=unavailable;
-  $('options').disabled=unavailable;
+  $('options').title=unavailable?'Abrir Atlas · F8':'Centro de navegación · F8';
   $('allTasks').disabled=unavailable;
   if(!rows.length){
-    const text=unavailable?'Sin ruta hasta identificar la zona.':
+    const text=detected?detected.hint:unavailable?'Sin ruta hasta identificar la zona.':
       s.mode==='focus'?'Estado del destino · '+statuses[s.status[s.target]||'unknown']+'. Elige otro destino en Navegación.':
       'Sin recomendaciones activas. Revisa los filtros y los estados en el cuaderno.';
     $('routes').append(element('p',text));
+    if(detected)$('routes').append(button('Ver referencias de la zona',()=>$('openAtlas').click()));
   }
   const done=critical.filter(g=>s.status[g.id]==='done').length;
   $('total').textContent=done+' / '+critical.length;
@@ -289,6 +329,7 @@ function setCompact(compact){
   return resizeQueue;
 }
 $('compact').onclick=()=>setCompact(!document.body.classList.contains('compact'));
+setupAtlas(()=>detected?.id||(unavailable?null:current().zone),gameCompass);
 const controls=Object.entries(types).map(([id,text])=>{
   const label=element('label'),input=element('input');
   input.type='checkbox';input.value=id;
@@ -302,8 +343,11 @@ function sync(){
   $('sort').disabled=$('limit').disabled=mode==='focus'||mode==='exit';
 }
 function options(){
-  if(unavailable)return;
-  if($('warning').open||$('create').open)return;
+  if($('navigator').open)return $('navigator').close();
+  if($('warning').open||$('create').open||$('oneConsent')?.open)return;
+  // Even an unknown scene can open the Atlas. Never show the previous
+  // character's Act I destination in a different act.
+  if(unavailable)return $('openAtlas').click();
   if($('menu').open)return $('menu').close();
   $('context').textContent=current().name+' · '+atlas[current().zone].es+' · '+$('total').textContent+' mejoras';
   fillOptions(current());
@@ -327,16 +371,32 @@ $('form').onsubmit=e=>{
   const mode=e.target.elements.mode.value;
   $('menu').close();
   if(mode==='exit')return leave();
-  update({mode,limit:Number($('limit').value),target:$('target').value,sort:$('sort').value,scope:$('scope').value,
-    filter:controls.filter(el=>el.checked).map(el=>el.value)});
+  if(mode==='focus')return update({mode,target:$('target').value});
+  const settings={mode,limit:Number($('limit').value),sort:$('sort').value};
+  if(mode==='explore'){
+    settings.scope=$('scope').value;
+    settings.filter=controls.filter(el=>el.checked).map(el=>el.value);
+  }
+  update(settings);
 };
 document.addEventListener('keydown',e=>{
-  if(e.key==='F8'&&!e.repeat&&!globalKey){e.preventDefault();options();}
+  if(e.key==='F8'&&!e.repeat&&!globalKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey){
+    e.preventDefault();options();
+  }
 });
-function scene(id){
+function scene(id,name){
+  detected=id?null:Navigation.identify(PatternCatalog,name);
+  if(detected?.act===1){id=detected.id;detected=null;}
   cueZone=null;
   unavailable=!id;
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  if(document.body.classList.contains('compact'))window.scrollTo(0,0);
+  if(detected){
+    $('source').textContent='Acto '+detected.act+' · Atlas';
+    $('logState').textContent=detected.name+' · Siguiendo cambios';
+    render();
+    return;
+  }
   if(!id){
     $('source').textContent='Sin coincidencia · última zona manual o conocida';
     $('logState').textContent='Sin zona compatible. Selecciona una manualmente.';
@@ -362,25 +422,57 @@ $('file').onchange=async e=>{
     if(token===epoch)scene(Campaign.replay(sample));
   }catch{if(token===epoch)$('logState').textContent='No se pudo leer el archivo.';}
 };
-async function stop(){
-  follow=false;epoch++;clearTimeout(timer);
-  $('stop').disabled=true;
-  $('start').disabled=false;
+let remembered=false,connecting=false,initial=false,steam=false;
+function connectionState(){
+  $('autoZone').disabled=connecting;
+  $('otherLog').disabled=$('start').disabled=connecting||follow||remembered;
+  $('stop').disabled=!follow;
+  $('forgetLog').hidden=!remembered;
+  $('autoZone').textContent=follow?(remembered?'Desactivar automático':'Desconectar'):
+    remembered?'Reconectar':steam?'Usar Client.txt de Steam':'Activar zona automática';
+  $('liveState').textContent=connecting?'Conectando…':follow?$('logState').textContent:
+    remembered?'En pausa · Reconecta o usa «Olvidar Client.txt» en los ajustes.':
+    steam?'Zona automática · Actívala una vez para recordar el registro de Steam y leer la última escena al abrir.':
+    'Elige Client.txt una vez. AEON recordará su ruta y buscará la última zona al abrir.';
+}
+async function stop(forget=false){
+  follow=false;initial=false;epoch++;clearTimeout(timer);
   $('logState').textContent='Desconectado';
+  cueZone=null;
+  if(detected){detected=null;unavailable=false;}
+  render();
   $('source').textContent='Selección manual';
-  try{await invoke('stop_log');}catch{ $('logState').textContent='No se pudo liberar el registro. Cierra la aplicación.'; }
+  connecting=true;connectionState();
+  try{
+    await invoke('stop_log',{forget});
+    if(forget)remembered=false;
+  }catch{message('No se pudo desconectar u olvidar el registro. Revisa los permisos antes de reiniciar.');}
+  finally{connecting=false;connectionState();}
 }
 async function poll(token){
   if(!follow||token!==epoch)return;
   try{
     const [reset,name]=await invoke('poll_log');
     if(token!==epoch)return;
-    if(name)scene(Campaign.resolve(name));
-    else if(reset)scene(null);
+    const snapshot=initial;
+    initial=false;
+    if(name){
+      scene(Campaign.resolve(name),name);
+      if(snapshot&&(!unavailable||detected)){
+        $('source').textContent='Última escena · comprueba la zona';
+        $('logState').textContent='Última escena · '+(detected?.name||atlas[current().zone].es)+' · Siguiendo cambios';
+      }
+      connectionState();
+    }else if(reset||snapshot){
+      scene(null);
+      $('logState').textContent='Conectado · Esperando una escena nueva…';
+      connectionState();
+    }
   }catch{
     if(token===epoch){
       scene(null);
       $('logState').textContent='Registro no disponible. Reintentando…';
+      connectionState();
     }
   }
   if(token===epoch)timer=setTimeout(()=>poll(token),600);
@@ -391,32 +483,63 @@ if(invoke){
   document.querySelector('a[href="lab.html"]').hidden=true;
   document.querySelector('.brand').removeAttribute('href');
   window.addEventListener('pagehide',()=>{
-    if(follow)stop();
+    if(follow)stop(false);
     if(globalKey)invoke('hotkey',{enabled:false}).catch(()=>{});
   });
   document.querySelectorAll('.web').forEach(el=>el.hidden=true);
   window.addEventListener('aeon-menu',options);
-  $('start').onclick=async()=>{
-    $('start').disabled=true;
+  $('playControls').hidden=false;
+  if(typeof setupPlayHud==='function')setupPlayHud();
+  async function connect(resume,automatic,useSteam=false){
+    if(connecting||follow)return;
+    const token=++epoch;
+    connecting=true;connectionState();
     try{
-      if(await invoke('choose_log')){
-        follow=true;$('stop').disabled=false;
-        $('logState').textContent='Esperando el próximo cambio de zona…';
-        poll(++epoch);
-      }
-    }catch{$('logState').textContent='No se pudo abrir Client.txt.';}
-    $('start').disabled=follow;
-  };
-  $('stop').onclick=stop;
-  for(const id of ['pin','hotkey'])$(id).onchange=async e=>{
-    const enabled=e.target.checked;
-    try{
-      await invoke(id,{enabled});
-      if(id==='hotkey')globalKey=enabled;
+      const ok=resume?await invoke('resume_log'):useSteam?await invoke('use_steam'):await invoke('choose_log',{automatic});
+      if(!ok)return;
+      remembered=automatic;
+      if(token!==epoch)return await stop(automatic&&!resume);
+      follow=true;initial=automatic;
+      $('logState').textContent=automatic?'Buscando la última escena…':'Esperando el próximo cambio de zona…';
+      poll(token);
     }catch{
-      $(id).checked=!enabled;
-      $('logState').textContent='No disponible. Utiliza el botón de navegación.';
-    }
+      if(resume)remembered=true;
+      if(token!==epoch)return;
+      message('No se pudo abrir Client.txt. Si cambió de carpeta, olvídalo y vuelve a elegirlo.');
+    }finally{connecting=false;connectionState();}
+  }
+  $('autoZone').onclick=()=>follow?stop(true):connect(remembered,true,steam);
+  $('otherLog').onclick=()=>connect(false,true);
+  $('start').onclick=()=>connect(false,false);
+  $('stop').onclick=$('forgetLog').onclick=()=>stop(true);
+  async function setPin(enabled){
+    const pin=$('pin');
+    pin.disabled=true;
+    try{
+      await invoke('pin',{enabled});
+      pin.checked=enabled;
+      try{localStorage.setItem('aeon-pin',String(enabled));}
+      catch{message('No se pudo recordar la fijación para el próximo inicio.');}
+    }catch{pin.checked=!enabled;message('No se pudo ajustar «Siempre visible».');}
+    finally{pin.disabled=false;}
+  }
+  $('pin').onchange=e=>setPin(e.target.checked);
+  let pinned=true;
+  try{pinned=localStorage.getItem('aeon-pin')!=='false';}catch{}
+  setPin(pinned);
+  invoke('steam_available').then(available=>{steam=available;connectionState();}).catch(()=>{});
+  connect(true,true);
+  $('hotkey').onchange=async e=>{
+    const key=e.target,enabled=key.checked;
+    key.disabled=true;
+    try{
+      await invoke('hotkey',{enabled});
+      globalKey=enabled;
+    }catch{
+      key.checked=globalKey;
+      message(enabled?'F8 global no disponible. Utiliza el botón de navegación.':
+        'F8 global sigue activo. Cierra AEON para liberarlo.');
+    }finally{key.disabled=false;}
   };
 }
 for(const z of zones)$('zone').add(new Option(z.es,z.id));

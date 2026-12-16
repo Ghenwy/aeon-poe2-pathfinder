@@ -52,6 +52,11 @@ const Campaign=(()=>{
     if(s.scope!=='act' && s.zone==='hunt' && s.filter.includes('spirit'))preferred.unshift(entries.spirit);
     if(s.scope!=='act' && s.zone==='clear' && s.filter.includes('side'))preferred.push(entries.devourer);
     if(s.scope!=='act' && s.zone==='wood' && s.filter.includes('story'))preferred.push(entries.obelisks);
+    // Only an explicit fragment confirmation unlocks the default trip back.
+    const fragment=s.zone==='mausoleum'?'draven':s.zone==='tomb'?'asinia':null;
+    if(s.scope!=='act'&&fragment&&s.status[fragment]==='done'&&s.filter.includes('story')){
+      preferred.push(entries.gate);
+    }
     const candidates=s.mode==='focus'?[entries[s.target]]:s.mode==='permanent'?critical:preferred;
     const unique=new Map();
     for(const g of candidates){
